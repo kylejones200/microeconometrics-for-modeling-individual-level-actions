@@ -7,7 +7,7 @@ formulaic==1.2.2
 interface-meta==2.0.1
     # via formulaic
 linearmodels==7.1
-    # via microeconometrics-for-modeling-individual-level-actions
+    # via microeconometrics
 mypy-extensions==1.2.0
     # via linearmodels
 narwhals==2.29.0
@@ -16,7 +16,7 @@ numpy==2.5.5
     # via
     #   formulaic
     #   linearmodels
-    #   microeconometrics-for-modeling-individual-level-actions
+    #   microeconometrics
     #   pandas
     #   patsy
     #   pyhdfe
@@ -31,7 +31,7 @@ pandas==3.1.1
     # via
     #   formulaic
     #   linearmodels
-    #   microeconometrics-for-modeling-individual-level-actions
+    #   microeconometrics
     #   statsmodels
 patsy==1.0.3
     # via statsmodels
@@ -43,13 +43,13 @@ scipy==1.18.1
     # via
     #   formulaic
     #   linearmodels
-    #   microeconometrics-for-modeling-individual-level-actions
+    #   microeconometrics
     #   pyhdfe
     #   statsmodels
 statsmodels==0.15.0
     # via
     #   linearmodels
-    #   microeconometrics-for-modeling-individual-level-actions
+    #   microeconometrics
 typing-extensions==4.16.0
     # via formulaic
 tzdata==2026.6
