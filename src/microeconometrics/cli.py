@@ -5,8 +5,9 @@ import logging
 import sys
 from collections.abc import Sequence
 from dataclasses import replace
+from pathlib import Path
 
-from microeconometrics.config import AnalysisConfig
+from microeconometrics.config import OUTPUT_LOG, AnalysisConfig
 from microeconometrics.data import (
     EDUCATION,
     PRICE,
@@ -30,6 +31,7 @@ from microeconometrics.models import (
 CONSTANT = "const"  # name statsmodels gives the intercept column
 ESTIMATE_DECIMALS = 4  # decimals shown for coefficients, as in the statsmodels summary tables
 IV_DECIMALS = 3  # decimals in the article's "OLS: ...   IV: ..." line
+LOG_FORMAT = "%(message)s"  # bare report lines, no timestamps, so output.log is reproducible
 
 logger = logging.getLogger(__name__)
 
@@ -64,6 +66,12 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--tobit-maxiter", type=int, default=defaults.tobit.maxiter)
     parser.add_argument(
         "--summaries", action="store_true", help="Also print each model's full summary table."
+    )
+    parser.add_argument(
+        "--output-log",
+        type=Path,
+        default=OUTPUT_LOG,
+        help=f"File that receives a copy of every reported line (default: {OUTPUT_LOG.name}).",
     )
     return parser.parse_args(argv)
 
@@ -185,9 +193,39 @@ def main(argv: Sequence[str] | None = None) -> None:
     Args:
         argv: Arguments to parse; ``sys.argv[1:]`` when None.
     """
-    logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stdout)
     args = parse_args(argv)
-    run_analysis(build_config(args), show_summaries=args.summaries)
+    file_handler = configure_logging(args.output_log)
+    try:
+        run_analysis(build_config(args), show_summaries=args.summaries)
+    finally:
+        logging.getLogger().removeHandler(file_handler)
+        file_handler.close()
+
+
+def configure_logging(output_log: Path) -> logging.FileHandler:
+    """Send report lines to stdout and to ``output_log`` (rewritten each run).
+
+    Library warnings use the ``warnings`` module and go to stderr, so they stay
+    out of the file.
+
+    Args:
+        output_log: File that receives a copy of every reported line.
+
+    Returns:
+        The file handler, for the caller to remove and close when the run ends.
+    """
+    output_log.parent.mkdir(parents=True, exist_ok=True)
+    file_handler = logging.FileHandler(output_log, mode="w", encoding="utf-8")
+    file_handler.setFormatter(logging.Formatter(LOG_FORMAT))
+    logging.basicConfig(
+        level=logging.INFO,
+        format=LOG_FORMAT,
+        handlers=[logging.StreamHandler(sys.stdout), file_handler],
+    )
+    root = logging.getLogger()
+    if file_handler not in root.handlers:  # basicConfig is a no-op once root has handlers
+        root.addHandler(file_handler)
+    return file_handler
 
 
 if __name__ == "__main__":

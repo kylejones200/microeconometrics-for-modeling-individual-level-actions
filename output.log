@@ -1,0 +1,11 @@
+Linear regression (wages on education)
+  const: -5.0000   education: 2.5000
+Panel fixed effects (income on education)
+  education: 3.3333
+Instrumental variables (simulated)
+  True return to education: 2.5
+  OLS: 3.531   IV: 2.470
+Logit (purchase on price and quality, simulated)
+  const: 1.8511   price: -1.3016   quality: 0.6242
+Tobit (income left-censored, on education)
+  const: -61.0387   education: 6.8564   log_sigma: 0.5641
