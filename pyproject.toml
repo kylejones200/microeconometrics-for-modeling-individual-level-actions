@@ -36,10 +36,10 @@ line-length = 100
 extend-exclude = ["article.md"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "PLR2004"]
+select = ["E", "F", "I", "UP", "B", "PLR2004", "T201"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["PLR2004"]
+"tests/**" = ["PLR2004", "T201"]
 ".pre-commit/**" = ["PLR2004"]
 
 [tool.pytest.ini_options]
