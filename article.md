@@ -64,7 +64,7 @@ data = {
     "education": [10, 11, 12, 13, 9, 10]
 }
 df = pd.DataFrame(data)
-df.set_index(["entity", "time"], inplace=True)  # Set multi-level index
+df = df.set_index(["entity", "time"]) # Set multi-level index
 # Fixed effects model
 mod = PanelOLS.from_formula("income ~ education + EntityEffects", data=df)
 res = mod.fit()
@@ -83,15 +83,17 @@ IV methods are used to estimate causal effects, such as the impact of health ins
 Instrumental Variables (IV) to address endogeneity
 """
 
+import numpy as np
 from linearmodels.iv import IV2SLS
-# Simulated dataset
-data = {
-    "education": [10, 12, 14, 16, 18],
-    "ability": [1, 2, 3, 4, 5],  # Endogenous variable
-    "instrument": [2, 3, 4, 5, 6],  # Instrument
-    "wages": [20, 25, 30, 35, 40]
-}
-df = pd.DataFrame(data)
+# Simulated dataset: unobserved ability raises both education and wages;
+# the instrument shifts education but is independent of ability
+rng = np.random.default_rng(0)
+n = 2000
+ability = rng.normal(0, 1, n)  # unobserved, not in the data
+instrument = rng.normal(0, 1, n)
+education = 12 + 1.0 * instrument + 1.0 * ability + rng.normal(0, 1, n)
+wages = 5 + 2.5 * education + 3.0 * ability + rng.normal(0, 2, n)
+df = pd.DataFrame({"education": education, "instrument": instrument, "wages": wages})
 # Define the model
 mod = IV2SLS.from_formula(
     "wages ~ 1 + [education ~ instrument]", data=df
@@ -99,6 +101,9 @@ mod = IV2SLS.from_formula(
 res = mod.fit()
 # Print results
 print(res)
+ols = sm.OLS(df["wages"], sm.add_constant(df["education"])).fit()
+print("True return to education: 2.5")
+print(f"OLS: {ols.params['education']:.3f}   IV: {res.params['education']:.3f}")
 ```
 
 
@@ -108,12 +113,12 @@ Discrete choice models analyze decisions with categorical outcomes (e.g., buy/no
 ```python
 from statsmodels.discrete.discrete_model import Logit
 # Simulated dataset
-data = {
-    "price": [1, 2, 3, 4, 5],
-    "quality": [5, 4, 3, 2, 1],
-    "purchase": [1, 1, 0, 0, 0]  # Binary outcome
-}
-df = pd.DataFrame(data)
+rng = np.random.default_rng(1)
+n = 500
+price = rng.uniform(1, 5, n)
+quality = rng.uniform(1, 5, n)
+utility = 1.0 - 1.2 * price + 0.8 * quality + rng.logistic(0, 1, n)
+df = pd.DataFrame({"price": price, "quality": quality, "purchase": (utility > 0).astype(int)})
 # Define dependent and independent variables
 X = sm.add_constant(df[["price", "quality"]])
 Y = df["purchase"]
@@ -130,18 +135,28 @@ These models handle cases where the dependent variable has restrictions, such as
 ```python
 import statsmodels.api as sm
 from statsmodels.base.model import GenericLikelihoodModel
+from scipy import stats
 import numpy as np
-# Define the Tobit model
+# Define the Tobit model (left-censored at 0)
 class Tobit(GenericLikelihoodModel):
+    def __init__(self, endog, exog, **kwds):
+        super().__init__(endog, exog, extra_params_names=["log_sigma"], **kwds)
     def loglike(self, params):
         beta = params[:-1]
-        sigma = params[-1]
+        sigma = np.exp(params[-1])
         X = self.exog
         y = self.endog
-        c = (y == 0)
-        z = (y - np.dot(X, beta)) / sigma
-        ll = np.log(1 - c) * (-0.5 * np.log(2 * np.pi * sigma**2) - 0.5 * z**2) + c * np.log(1 - sm.distributions.norm.cdf(z))
+        c = (y <= 0)
+        xb = X @ beta
+        ll = np.where(c,
+                      stats.norm.logcdf((0 - xb) / sigma),
+                      stats.norm.logpdf(y, loc=xb, scale=sigma))
         return ll.sum()
+    def fit(self, start_params=None, maxiter=10000, **kwds):
+        if start_params is None:
+            ols = sm.OLS(self.endog, self.exog).fit()
+            start_params = np.append(ols.params, np.log(ols.resid.std() + 1e-3))
+        return super().fit(start_params=start_params, maxiter=maxiter, **kwds)
 # Simulated dataset
 data = {
     "income": [0, 0, 10, 15, 20],
@@ -151,7 +166,8 @@ df = pd.DataFrame(data)
 # Fit Tobit model
 X = sm.add_constant(df["education"])
 Y = df["income"]
-model = Tobit(Y, X).fit()
+model = Tobit(Y, X).fit(method="nm", disp=0)
+model = Tobit(Y, X).fit(start_params=model.params, method="bfgs", disp=0)
 # Print summary
 print(model.summary())
 ```
