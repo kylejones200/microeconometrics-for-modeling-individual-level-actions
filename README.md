@@ -51,6 +51,8 @@ Tobit (income left-censored, on education)
   const: -61.0387   education: 6.8564   log_sigma: 0.5641
 ```
 
+The same lines are saved in [`output.log`](output.log) (`--output-log` writes them elsewhere).
+
 These equal the output of the article's code fences (checked by `tests/test_article_parity.py`).
 The Tobit's `log_sigma` of 0.5641 is a standard deviation of exp(0.5641) = 1.758.
 

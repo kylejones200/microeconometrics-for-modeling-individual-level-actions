@@ -6,6 +6,11 @@ quality in index points, utility in logit units.
 """
 
 from dataclasses import dataclass, field
+from pathlib import Path
+
+# Repository layout: this file is src/microeconometrics/config.py, so the root is two up.
+REPO_ROOT = Path(__file__).resolve().parents[2]
+OUTPUT_LOG = REPO_ROOT / "output.log"  # copy of every reported line, rewritten each run
 
 
 @dataclass(frozen=True)
